@@ -1,172 +1,148 @@
-# Printing and Library Services App
+# Forsan (فرسان) - Online Printing App
 
-## Overview
+**An Arabic-first (RTL) Flutter + Firebase app for an online printing and stationery service: upload a file, choose print options, get a live price, and place and track orders.**
 
-Welcome to our Printing and Library Services App! This Flutter-based application is designed to streamline the process of managing products, printing services, points, and orders. Whether you're a library enthusiast or looking for efficient printing solutions, this app has got you covered.
+![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Storage-FFCA28?logo=firebase&logoColor=black)
+![State](https://img.shields.io/badge/State-BLoC%20%2F%20Cubit-5C6BC0)
+![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Last commit](https://img.shields.io/github/last-commit/Syf-Almjd/Forsan)
+
+Forsan is a mobile app built for a printing service in Jeddah, Saudi Arabia. Customers upload a document, configure the print job and order it for branch pickup or delivery; the app keeps their cart, order history and profile in Firebase.
+
+## Screenshots
+
+| Home | Cart | Products | Profile |
+|---|---|---|---|
+| <img src="assets/screenshots/Image3.jpeg" width="190"> | <img src="assets/screenshots/Image2.jpeg" width="190"> | <img src="assets/screenshots/Image4.jpeg" width="190"> | <img src="assets/screenshots/Image1.jpeg" width="190"> |
 
 ## Features
 
-### 1. Product Management
+- **Print-now flow**: pick a file (PDF page count is read with `dart_pdf_reader`), then choose color, paper size (A5 / A4 / A3), paper type, packaging/binding and number of copies; the price updates as options change. An optional discount code field is available.
+- **Service catalogue** on the home screen (student services, design services, other services) and a **products** page for stationery items loaded from Firestore.
+- **Cart and orders**: active orders, finished-order history, order details and a receipt screen; QR-code scanning (`qr_code_scanner`) and barcode rendering (Syncfusion barcodes) for order lookup.
+- **Payment pages**: a bank-transfer payment screen and a Moyasar card/Apple Pay payment screen. The Moyasar screen currently holds placeholder configuration values (see Status).
+- **Accounts**: e-mail/password registration and login, password reset, profile editing, local session caching.
+- **Vendor contact** form that writes messages to Firestore.
+- **Arabic-first UI** (Almarai font, RTL copy, SAR currency label), onboarding slides, animated bottom navigation.
+- **Over-the-air patching** configured with Shorebird (`shorebird.yaml`).
 
-- **Browse Products:** Explore a wide range of products available in our library or printing services.
-- **Detailed Product Information:** Get comprehensive details about each product, including pricing, availability, and more.
+## Tech stack
 
-### 2. Printing Services
+| Area | Technology |
+|---|---|
+| Framework | Flutter, Dart `>=3.0.1 <4.0.0` |
+| State management | `flutter_bloc` (`AppCubit`, `NaviCubit`, bottom-nav Blocs) |
+| Backend | Firebase Auth, Cloud Firestore, Firebase Storage (`cloud_functions` declared) |
+| Files and PDF | `file_picker`, `image_picker`, `dart_pdf_reader`, `pdf`, `share_plus`, `screenshot` |
+| Payments | `moyasar` |
+| Codes | `qr_code_scanner`, `syncfusion_flutter_barcodes` |
+| UI | `google_fonts`, Almarai font, `animated_bottom_navigation_bar`, `introduction_screen`, `cached_network_image` |
+| Delivery | Shorebird code push |
 
-- **Upload and Print:** Easily upload documents or designs and place printing orders.
-- **Print Status Tracking:** Keep track of the status of your printing orders in real-time.
-- **Print History:** Access your printing history for reference and reordering.
+## Architecture
 
-### 3. Points and Rewards
+```mermaid
+flowchart LR
+    UI["Features<br/>home, product, cart, profile,<br/>authentication, vendor"] --> AppCubit["AppCubit<br/>orders, users, uploads, local cache"]
+    UI --> Nav["NaviCubit / BaBBloc<br/>navigation"]
+    AppCubit --> Auth["Firebase Auth"]
+    AppCubit --> FS[("Cloud Firestore<br/>users, orders, payments, contacts")]
+    AppCubit --> ST[("Firebase Storage<br/>uploaded print files")]
+    AppCubit --> Prefs[("SharedPreferences")]
+    UI --> Pay["Payment pages<br/>bank transfer / Moyasar"]
+```
 
-- **Earn Points:** Accumulate points with each purchase or printing order.
-- **Redeem Rewards:** Enjoy exclusive discounts or benefits by redeeming your accumulated points.
-- **Points History:** View a history of your points and reward redemptions.
+Order lifecycle:
 
-### 4. Orders Management
+```mermaid
+sequenceDiagram
+    actor C as Customer
+    participant App as Forsan app
+    participant ST as Firebase Storage
+    participant FS as Cloud Firestore
+    C->>App: Choose file and print options
+    App->>App: Compute price
+    App->>ST: Upload file
+    App->>FS: Create order (userOrders)
+    C->>App: Pay (bank transfer / card)
+    App->>FS: Record payment
+    FS-->>App: Order moves to finishedOrders when completed
+```
 
-- **Order Tracking:** Monitor the progress of your product purchases and printing orders.
-- **Order History:** Access a detailed history of all your past orders for reference.
+## Project structure
 
-### 5. User Account
+```
+lib/
+├── main.dart                 # Firebase init, providers
+├── core/                     # theme, constants, colors, fonts, extensions
+├── data/                     # local data, firebase_options.dart
+├── domain/                   # models (order, product, user, payment, contact), auth router
+├── state/                    # AppCubit, navigation Cubit/Blocs
+└── features/
+    ├── authentication/       # intro, login, 3-step registration, password reset
+    ├── home_screen/          # print-now, other services, file chooser
+    ├── product/              # product list and details
+    ├── cart/                 # cart, history, order info, QR scanner, payment, receipt
+    ├── profile/              # profile and settings
+    └── vendor/               # contact vendor
+assets/                       # logos, GIFs, fonts, screenshots
+```
 
-- **Profile Management:** Update your personal information, including profile picture and contact details.
-- **Security:** Ensure the safety of your data with secure login and authentication measures.
+## Getting started
 
-## Getting Started
+**Prerequisites:** Flutter SDK (stable, Dart 3) and a Firebase project with Auth, Firestore and Storage.
 
-To run the app locally, follow these steps:
+```bash
+git clone https://github.com/Syf-Almjd/Forsan.git
+cd Forsan
+flutter pub get
+flutter run
+```
 
-1. **Clone the Repository:**
-   ```
-   git clone https://github.com/Syf-almjd/forsan.git
-   ```
+### Setup: use your own Firebase project
 
-2. **Navigate to the Project Directory:**
-   ```
-   cd forsan
-   ```
+The repository contains the original Firebase **client** configuration (`lib/data/remote/firebase_options.dart`, `android/app/google-services.json`, and the iOS/macOS `GoogleService-Info.plist` files). They are public client identifiers rather than server secrets, but you should run the app against your own project:
 
-3. **Install Dependencies:**
-   ```
-   flutter pub get
-   ```
+```bash
+dart pub global activate flutterfire_cli
+flutterfire configure
+```
 
-4. **Run the App:**
-   ```
-   flutter run
-   ```
+Also set your own Shorebird `app_id` in `shorebird.yaml` (or remove the file and its asset entry), and provide a Moyasar publishable key in `lib/features/cart/screens/payment/payment_page.dart`.
 
-### Screenshots
+## Status
 
-| Screenshot 1                                    | Screenshot 2                                    |
-|-------------------------------------------------|-------------------------------------------------|
-| ![Screenshot 1](assets/screenshots/Image1.jpeg) | ![Screenshot 2](assets/screenshots/Image2.jpeg) |
+Client app (version 1.0.20 in `pubspec.yaml`) built for a print shop, with Android and iOS projects. Notes on the current state of the code:
 
-| Screenshot 4                                    | Screenshot 5                                    |
-|-------------------------------------------------|-------------------------------------------------|
-| ![Screenshot 4](assets/screenshots/Image3.jpeg) | ![Screenshot 5](assets/screenshots/Image4.jpeg) |
+- The Moyasar card payment configuration contains placeholder values and its result handler is a stub; the bank-transfer flow is the complete payment path.
+- Pricing rules are hard-coded in the print-now screen.
+- Only the default Flutter widget test is present.
 
+## Service information (from the original README)
 
-## Requirements
+Forsan offers online printing with delivery across Saudi Arabia.
 
-- Flutter 2.0.0 or later
-- Dart 2.12.0 or later
-- Internet connection for some features
+- **Branch pickup**: orders paid via Mada are processed within 24 working hours; pay-on-pickup orders are printed when you visit the branch. Friday is not a working day.
+- **Delivery within Jeddah**: printed and delivered within 24-48 working hours (website or WhatsApp orders).
+- **Delivery outside Jeddah**: printed within 24-48 hours and shipped by Aramex; delivery times follow Aramex. No cash on delivery; WhatsApp orders require advance payment.
+- **Support**: [forsan.print@gmail.com](mailto:forsan.print@gmail.com)
 
-## Contributing
-
-We welcome contributions! If you find any issues or have suggestions for improvement, please feel free to open an issue or submit a pull request.
-
-## License
-
-This project is licensed under the [MIT License](https://opensource.org/license/mit/).
-
-## Contact
-
-For any inquiries or support, please contact me at syfalmjd11@gmail.com.
-
-Thank you for using our Printing and Library Services App! We hope it enhances your printing and library experience.
-
-
-
-
-# More About Forsan Service!
-
-Forsan offers high-quality online printing services for your documents and files at competitive prices, with delivery available across the Kingdom.
-
-## Table of Contents
-- [Order Processing and Delivery Policies](#order-processing-and-delivery-policies)
-   - [Branch Pickup](#branch-pickup)
-   - [Delivery Within Jeddah](#delivery-within-jeddah)
-   - [Delivery Outside Jeddah](#delivery-outside-jeddah)
-- [Contact Us](#contact-us)
-
-## Order Processing and Delivery Policies
-
-📦 **Branch Pickup**
-
-For orders paid via "Mada," processing will take place within 24 working hours, except for Fridays, which are not considered working days. Orders with payment upon pickup will be printed upon your branch visit and payment.
-
-🚚 **Delivery Within Jeddah**
-
-If you place an order on the website, it will be printed and delivered within 24 to 48 working hours, excluding Fridays.
-
-If you order via WhatsApp, we will acknowledge your request within 24 hours, provide you with an order number, and then print and deliver your order within 24 to 48 working hours, excluding Fridays.
-
-🚚 **Delivery Outside Jeddah**
-
-If you order on the website, your order will be printed within 24-48 hours and shipped via Aramex. Delivery times will adhere to Aramex's policies. Fridays are not considered working days, and cash on delivery is not available.
-
-If you order via WhatsApp, we will acknowledge your request within 24 hours, provide you with an order number, and then print and ship your order via Aramex within 24-48 hours, adhering to Aramex's delivery policies. Fridays are not considered working days, and advance payment is required.
-
-## Contact Us
-
-For technical support or complaints, please contact us at:
-
-📧 Email: [forsan.print@gmail.com](mailto:forsan.print@gmail.com)
-
-📞 Phone: [051236432](tel:+96651236432)
-
----
-
-
+<details>
+<summary>العربية</summary>
 
 فرسان تقدم خدمات طباعة عالية الجودة لأوراقك وملفاتك عبر الإنترنت بأسعار تنافسية، مع خدمة التوصيل المتاحة في جميع مناطق المملكة.
 
-## جدول المحتويات
-- [سياسة معالجة الطلبات والتوصيل](#سياسة-معالجة-الطلبات-والتوصيل)
-   - [استلام من الفرع](#استلام-من-الفرع)
-   - [التوصيل داخل جدة](#التوصيل-داخل-جدة)
-   - [التوصيل خارج جدة](#التوصيل-خارج-جدة)
-- [تواصل معنا](#تواصل-معنا)
+- **استلام من الفرع**: تتم معالجة الطلبات المدفوعة عبر "مدى" خلال 24 ساعة عمل، ولا يُعتبر يوم الجمعة يوم عمل. الطلبات المدفوعة عند الاستلام تُطبع عند زيارة الفرع والدفع.
+- **التوصيل داخل جدة**: طباعة وتوصيل الطلب خلال 24 إلى 48 ساعة عمل (عبر الموقع أو واتساب).
+- **التوصيل خارج جدة**: طباعة الطلب خلال 24-48 ساعة ثم شحنه عبر أرامكس وفق سياستها. لا يتوفر الدفع عند الاستلام، وطلبات واتساب تتطلب الدفع مسبقًا.
+- **الدعم**: [forsan.print@gmail.com](mailto:forsan.print@gmail.com)
 
-## سياسة معالجة الطلبات والتوصيل
+</details>
 
-📦 **استلام من الفرع**
+## Author
 
-سيتم معالجة الطلبات المدفوعة عبر "مدى" خلال 24 ساعة عمل، مع ملاحظة أن يوم الجمعة لا يعتبر يوم عمل. الطلبات التي تتطلب الدفع عند الاستلام سيتم طباعتها عند وصولك إلى الفرع والدفع.
+**Saif Almajd** - full-stack / Flutter / AI engineer. GitHub: [@Syf-Almjd](https://github.com/Syf-Almjd)
 
-🚚 **التوصيل داخل جدة**
-
-إذا قمت بطلب عبر الموقع، سيتم طباعة الطلب وتوصيله خلال 24 إلى 48 ساعة عمل، باستثناء أيام الجمعة.
-
-إذا قمت بالطلب عبر واتساب، سنقوم بتأكيد طلبك خلال 24 ساعة وتزويدك برقم الطلب، ثم سيتم طباعة طلبك وتوصيله خلال 24 إلى 48 ساعة عمل، باستثناء أيام الجمعة.
-
-🚚 **التوصيل خارج جدة**
-
-إذا قمت بالطلب عبر الموقع، سيتم طباعة الطلب خلال 24-48 ساعة ثم شحنه عبر شركة الشحن أرامكس. ستتم مدة التوصيل وفقًا لسياسة شركة الشحن. يوم الجمعة لا يعتبر يوم عمل، ولا يتوفر دفع عند الاستلام.
-
-إذا قمت بالطلب عبر واتساب، سنقوم بتأكيد طلبك خلال 24 ساعة وتزويدك برقم الطلب، ثم سيتم طباعة الطلب خلال 24-48 ساعة ثم شحنه عبر شركة الشحن أرامكس. ستتم مدة التوصيل وفقًا لسياسة شركة الشحن. يوم الجمعة لا يعتبر يوم عمل، ويتطلب دفع المبلغ مسبقًا.
-
-## تواصل معنا
-
-للدعم الفني أو الشكاوى، يمكنك التواصل معنا عبر:
-
-📧 البريد الإلكتروني: [forsan.print@gmail.com](mailto:forsan.print@gmail.com)
-
-📞 الهاتف: [051236432](tel:+96651236432)
-
-
-
-
+Licensed under the [MIT License](LICENSE).
